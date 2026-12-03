@@ -13,6 +13,7 @@ import {
   NotFoundError,
   UsageError,
 } from "#/core/errors";
+import type { OptionsConfig } from "#/core/options/options";
 import { type ParseCommandFn, parseCommand, removeLeadingOptions } from "#/core/parse";
 import { formatFileName, parseFileName, removeFileExtension } from "#/utils/filename";
 import { isDirectory, isFile } from "#/utils/fs";
@@ -125,6 +126,14 @@ export interface ResolveCommandParams {
    * remaining command string.
    */
   parseFn?: ParseCommandFn;
+
+  /**
+   * Options config that applies in addition to the resolved command's own
+   * options, such as run-level, plugin, and parent command options. Used to
+   * recognize option values when removing leading options from the remaining
+   * arguments so they aren't treated as subcommand names.
+   */
+  optionsConfig?: OptionsConfig;
 }
 
 /**
@@ -158,6 +167,7 @@ export async function resolveCommand({
   argv = splitTokens(commandString),
   commandsDir,
   parseFn = parseCommand,
+  optionsConfig,
 }: ResolveCommandParams): Promise<ResolvedCommand> {
   if (!argv.length) throw new CommandRequiredError();
 
@@ -225,14 +235,18 @@ export async function resolveCommand({
     throw new NotFoundError(commandName, commandsDir);
   }
 
-  return prepareResolvedCommand(resolved, parseFn);
+  return prepareResolvedCommand(resolved, parseFn, optionsConfig);
 }
 
 /**
  * Prepares a resolved command by ensuring the remaining arguments start with a
- * subcommand name and replacing the handler with a pass-through function if
- * the command won't be executed.
+ * subcommand name and replacing the handler with a pass-through function if the
+ * command won't be executed.
  *
+ * @param resolved - The resolved command to prepare.
+ * @param parseFn - The function used to parse the remaining arguments.
+ * @param optionsConfig - Options config that applies in addition to the
+ * command's own options, such as run-level, plugin, and parent command options.
  * @returns The prepared resolved command.
  *
  * @group Resolve
@@ -240,6 +254,7 @@ export async function resolveCommand({
 export async function prepareResolvedCommand(
   resolved: ResolvedCommand,
   parseFn: ParseCommandFn = parseCommand,
+  optionsConfig: OptionsConfig = {},
 ) {
   const isMiddleware = resolved.command.isMiddleware ?? true;
 
@@ -249,7 +264,7 @@ export async function prepareResolvedCommand(
   // `--help foo` -> `foo`
   const remainingArgv = await removeLeadingOptions(
     resolved.remainingArgv ?? splitTokens(resolved.remainingCommandString),
-    resolved.command.options || {},
+    { ...optionsConfig, ...resolved.command.options },
     parseFn,
   );
   resolved.remainingArgv = remainingArgv;

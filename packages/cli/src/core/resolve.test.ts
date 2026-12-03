@@ -149,6 +149,28 @@ describe("resolve", () => {
       remainingArgv: ["bar"],
     } as ResolvedCommand);
   });
+
+  it("removes leading options from the given options config", async () => {
+    mockCommandModules({
+      "commands/foo.js": {
+        options: { name: { type: "string" } },
+        handler: () => {},
+      },
+    });
+
+    const resolved = await resolveCommand({
+      commandString: "foo --env dev --name Bob bar",
+      argv: ["foo", "--env", "dev", "--name", "Bob", "bar"],
+      commandsDir: "commands",
+      optionsConfig: { env: { type: "string" } },
+    });
+
+    expect(resolved).toMatchObject({
+      commandName: "foo",
+      remainingCommandString: "bar",
+      remainingArgv: ["bar"],
+    } as ResolvedCommand);
+  });
 });
 
 describe("resolveDefaultCommandsDir", () => {

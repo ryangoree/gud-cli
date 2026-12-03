@@ -354,7 +354,7 @@ export class Context<TOptions extends OptionsConfig = OptionsConfig> {
 
   /**
    * Resolve the first command module from a command string or arguments using
-   * the configured `resolveFn` and `parseFn`.
+   * the configured `resolveFn` and `parseFn` and the context's options config.
    *
    * This function has no side effects and is simply a wrapper around the
    * configured `resolveFn` and `parseFn`.
@@ -375,6 +375,7 @@ export class Context<TOptions extends OptionsConfig = OptionsConfig> {
       argv: isString ? splitTokens(command) : command,
       commandsDir,
       parseFn: this.#parseFn,
+      optionsConfig: this.options,
     });
   };
 

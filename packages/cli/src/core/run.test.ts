@@ -331,6 +331,30 @@ describe("run", () => {
     expect(mocks["commands/deploy/run"].handler).toHaveBeenCalledOnce();
   });
 
+  it("doesn't resolve the values of run-level or parent command options as subcommands", async () => {
+    const { mocks } = mockCommandModules({
+      "commands/app": {
+        options: { region: { type: "string" } },
+        handler: vi.fn(({ next }) => next()),
+      },
+      "commands/app/deploy": {
+        handler: vi.fn(({ next }) => next()),
+      },
+      "commands/app/deploy/start": {
+        handler: vi.fn(({ options, end }) => end(`${options.values.env} ${options.values.region}`)),
+      },
+    });
+
+    const result = await run({
+      command: ["app", "--env", "dev", "deploy", "--region", "us", "start"],
+      commandsDir: "commands",
+      options: { env: { type: "string" } },
+    });
+
+    expect(result).toBe("dev us");
+    expect(mocks["commands/app/deploy/start"].handler).toHaveBeenCalledOnce();
+  });
+
   it("doesn't resolve a non-middleware command's option values as subcommands", async () => {
     const { mocks } = mockCommandModules({
       "commands/hello": {
