@@ -93,8 +93,9 @@ export function menu({
       // be shown.
       function getOnHelp(context: Context) {
         if (!showHelp) return;
-        const helpFlag = (context.plugins.help?.meta as HelpPluginMeta | undefined)?.helpFlags?.[0];
+        const helpFlag = getHelpFlag(context);
         if (!helpFlag) return;
+        // Setting the help plugin's first flag also sets its aliases.
         return () => context.setOptionValues({ [helpFlag]: true });
       }
 
@@ -125,6 +126,7 @@ export function menu({
             },
             onHelp: getOnHelp(context),
           });
+
           addResolvedCommands(selectedCommands);
           skip();
         },
@@ -132,32 +134,56 @@ export function menu({
 
       // Show the menu if the last resolved command requires a subcommand
       hooks.on("afterResolve", async ({ context, resolvedCommands, addResolvedCommands }) => {
+        const lastResolved = resolvedCommands[resolvedCommands.length - 1];
+
+        if (!lastResolved?.command.requiresSubcommand) return;
+
         if (!isPermanentlyEnabled) {
           const parsed = await context.parseCommand();
           const isEnabled = await isEnabledFn(parsed.options);
           if (!isEnabled) return;
         }
 
-        const lastResolved = resolvedCommands[resolvedCommands.length - 1];
+        // Let the help plugin print the help text instead of prompting for a
+        // subcommand.
+        if (await isHelpRequested(context)) return;
 
-        if (lastResolved?.command.requiresSubcommand) {
-          const selectedSubcommands = await commandPrompt({
-            title,
-            titleColors,
-            commandsDir: lastResolved.subcommandsDir,
-            message,
-            showDescriptions,
-            maxDescriptionLength,
-            resolveFn: ({ commandString, commandsDir }) =>
-              context.resolveCommand(commandString, commandsDir),
-            onCancel: async () => {
-              await context.exit();
-            },
-            onHelp: getOnHelp(context),
-          });
-          addResolvedCommands(selectedSubcommands);
-        }
+        const selectedSubcommands = await commandPrompt({
+          title,
+          titleColors,
+          commandsDir: lastResolved.subcommandsDir,
+          message,
+          showDescriptions,
+          maxDescriptionLength,
+          resolveFn: ({ commandString, commandsDir }) =>
+            context.resolveCommand(commandString, commandsDir),
+          onCancel: async () => {
+            await context.exit();
+          },
+          onHelp: getOnHelp(context),
+        });
+
+        addResolvedCommands(selectedSubcommands);
       });
     },
   };
+}
+
+/**
+ * Get the help plugin's first help flag if the plugin is present.
+ */
+function getHelpFlag(context: Context): string | undefined {
+  return (context.plugins.help?.meta as HelpPluginMeta | undefined)?.helpFlags?.[0];
+}
+
+/**
+ * Check whether help was requested, either with the help flag or by selecting
+ * the help choice in a menu.
+ */
+async function isHelpRequested(context: Context): Promise<boolean> {
+  const helpFlag = getHelpFlag(context);
+  if (!helpFlag) return false;
+  if (context.optionValues[helpFlag] === true) return true;
+  const { options } = await context.parseCommand();
+  return options[helpFlag] === true;
 }

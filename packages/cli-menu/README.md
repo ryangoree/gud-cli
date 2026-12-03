@@ -54,3 +54,6 @@ run({
   ],
 });
 ```
+
+When the help flag is passed (e.g., `cli foo --help`), the menu doesn't prompt
+for a subcommand, so the help plugin can print the help text.

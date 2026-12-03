@@ -149,6 +149,50 @@ describe("help choice", () => {
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("The foo command"));
   });
 
+  test("It doesn't show a submenu when the help flag is passed", async () => {
+    mockCommandModule(
+      "commands/foo",
+      command({ description: "The foo command", requiresSubcommand: true }),
+    );
+    const logSpy = vi.spyOn(Client.prototype, "log").mockImplementation(() => {});
+
+    await run({
+      command: "foo --help",
+      commandsDir: "commands",
+      plugins: [help(), menu()],
+    });
+
+    expect(commandPrompt).not.toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("The foo command"));
+  });
+
+  test("It doesn't show another menu when help is selected in a submenu of the root menu", async () => {
+    mockCommandModule(
+      "commands/foo",
+      command({ description: "The foo command", requiresSubcommand: true }),
+    );
+    const logSpy = vi.spyOn(Client.prototype, "log").mockImplementation(() => {});
+
+    // Act as if the user selected `foo` in the root menu, then `help` in its
+    // submenu, which returns `foo` even though it requires a subcommand.
+    (commandPrompt as Mock).mockImplementationOnce(
+      async ({ onHelp, resolveFn, commandsDir }: CommandPromptOptions) => {
+        const foo = await resolveFn!({ commandString: "foo", commandsDir });
+        onHelp?.();
+        return [foo];
+      },
+    );
+
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [help(), menu()],
+    });
+
+    expect(commandPrompt).toHaveBeenCalledOnce();
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("The foo command"));
+  });
+
   test("It uses custom help flags", async () => {
     let helpValue: unknown;
     selectHelpOnce();
