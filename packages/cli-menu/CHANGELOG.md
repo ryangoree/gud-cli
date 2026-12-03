@@ -1,5 +1,12 @@
 # @gud/cli-menu
 
+## 1.0.0-beta.6
+
+### Patch Changes
+
+- Updated dependencies [a7d33a8]
+  - @gud/cli@1.0.0-beta.10
+
 ## 1.0.0-beta.5
 
 ### Patch Changes
