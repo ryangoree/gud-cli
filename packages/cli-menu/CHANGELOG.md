@@ -1,5 +1,14 @@
 # @gud/cli-menu
 
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- Updated dependencies [4a3b98f]
+- Updated dependencies [352e5b2]
+- Updated dependencies [e253819]
+  - @gud/cli@1.0.0-beta.12
+
 ## 1.0.0-beta.7
 
 ### Minor Changes

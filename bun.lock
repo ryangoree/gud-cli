@@ -16,8 +16,8 @@
       "version": "0.0.0",
       "bin": "cli.js",
       "dependencies": {
-        "@gud/cli": "1.0.0-beta.10",
-        "@gud/cli-menu": "1.0.0-beta.6",
+        "@gud/cli": "1.0.0-beta.12",
+        "@gud/cli-menu": "1.0.0-beta.8",
       },
     },
     "examples/typescript": {
@@ -25,8 +25,8 @@
       "version": "0.0.0",
       "bin": "dist/cli.js",
       "dependencies": {
-        "@gud/cli": "1.0.0-beta.10",
-        "@gud/cli-menu": "1.0.0-beta.6",
+        "@gud/cli": "1.0.0-beta.12",
+        "@gud/cli-menu": "1.0.0-beta.8",
       },
       "devDependencies": {
         "@types/node": "^22",
@@ -35,7 +35,7 @@
     },
     "packages/cli": {
       "name": "@gud/cli",
-      "version": "1.0.0-beta.11",
+      "version": "1.0.0-beta.12",
       "dependencies": {
         "@types/prompts": "^2.4.9",
         "cliui": "^8.0.1",
@@ -59,13 +59,13 @@
     },
     "packages/cli-menu": {
       "name": "@gud/cli-menu",
-      "version": "1.0.0-beta.7",
+      "version": "1.0.0-beta.8",
       "dependencies": {
         "cfonts": "^3.3.1",
         "colors": "^1.4.0",
       },
       "devDependencies": {
-        "@gud/cli": "^1.0.0-beta.10",
+        "@gud/cli": "^1.0.0-beta.12",
         "@types/node": "^22",
         "@types/prompts": "^2.4.9",
         "tsdown": "^0.23.1",
@@ -73,7 +73,7 @@
         "vitest": "^5.0.5",
       },
       "peerDependencies": {
-        "@gud/cli": "^1.0.0-beta.10",
+        "@gud/cli": "^1.0.0-beta.12",
       },
     },
   },
