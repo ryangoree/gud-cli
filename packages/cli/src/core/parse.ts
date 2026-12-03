@@ -102,34 +102,57 @@ export async function removeLeadingOptions(
   optionsConfig: OptionsConfig,
   parseFn: ParseCommandFn = parseCommand,
 ): Promise<string | string[]> {
-  if (typeof command === "string") {
-    const remaining = await removeLeadingOptions(splitTokens(command), optionsConfig, parseFn);
-    return joinTokens(remaining);
+  const isString = typeof command === "string";
+  const args = isString ? splitTokens(command) : command;
+  let remaining = await removeLeadingKnownOptions(args, optionsConfig, parseFn);
+
+  // With the default parse function, skip leading unknown options, which are
+  // treated as boolean flags
+  if (parseFn === parseCommand) {
+    const indexOfNextCommand = remaining.findIndex((token) => !token.startsWith("-"));
+    remaining = indexOfNextCommand === -1 ? [] : remaining.slice(indexOfNextCommand);
   }
 
-  if (!command.length) return [];
+  return isString ? joinTokens(remaining) : remaining;
+}
+
+/**
+ * Remove leading options from an array of arguments, stopping at the first
+ * argument that isn't a known option or an option's value. Unlike
+ * {@linkcode removeLeadingOptions}, unknown options are kept so callers can
+ * report them.
+ *
+ * @remarks
+ * With a custom parse function, the options end at the first argument that
+ * matches the first token it returns.
+ *
+ * @internal
+ */
+export async function removeLeadingKnownOptions(
+  args: string[],
+  optionsConfig: OptionsConfig,
+  parseFn: ParseCommandFn = parseCommand,
+): Promise<string[]> {
+  if (!args.length) return [];
 
   if (parseFn !== parseCommand) {
-    const { tokens } = await parseFn(command, optionsConfig);
+    const { tokens } = await parseFn(args, optionsConfig);
     if (!tokens.length) return [];
-    return command.slice(command.indexOf(tokens[0]!));
+    return args.slice(args.indexOf(tokens[0]!));
   }
 
   // Stop parsing at the first argument that isn't an option or an option's
-  // value. Everything after it is returned in `_`.
+  // value. Unknown options are treated as arguments, so they stop it too.
+  // Everything after it is returned in `_`.
   const parserOptions = getParserOptions(optionsConfig);
-  const { _ } = parse(command, {
+  const { _ } = parse(args, {
     ...parserOptions,
     configuration: {
       ...parserOptions.configuration,
       "halt-at-non-option": true,
     },
   });
-  const remaining = command.slice(command.length - _.length);
-
-  // Skip leading unknown options, which are treated as boolean flags
-  const indexOfNextCommand = remaining.findIndex((token) => !token.startsWith("-"));
-  return indexOfNextCommand === -1 ? [] : remaining.slice(indexOfNextCommand);
+  return args.slice(args.length - _.length);
 }
 
 // Internal //

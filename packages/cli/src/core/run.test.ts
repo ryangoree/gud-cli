@@ -331,6 +331,30 @@ describe("run", () => {
     expect(mocks["commands/deploy/run"].handler).toHaveBeenCalledOnce();
   });
 
+  it("accepts run-level options before the first command", async () => {
+    const { mocks } = mockCommandModules({
+      "commands/app": {
+        handler: vi.fn(({ next }) => next()),
+      },
+      "commands/app/start": {
+        handler: vi.fn(({ options, end }) => end(options.values.env)),
+      },
+    });
+
+    for (const command of [
+      ["-e", "dev", "app", "start"],
+      ["--env=dev", "app", "start"],
+    ]) {
+      const result = await run({
+        command,
+        commandsDir: "commands",
+        options: { env: { type: "string", alias: ["e"] } },
+      });
+      expect(result).toBe("dev");
+    }
+    expect(mocks["commands/app/start"].handler).toHaveBeenCalledTimes(2);
+  });
+
   it("doesn't resolve the values of run-level or parent command options as subcommands", async () => {
     const { mocks } = mockCommandModules({
       "commands/app": {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandModule } from "#/core/command";
 import { CliError } from "#/core/errors";
+import type { OptionsConfig } from "#/core/options/options";
 import { type ResolvedCommand, resolveCommand, resolveDefaultCommandsDir } from "#/core/resolve";
 import { mockCommandModules, unmockAllCommandModules } from "#/utils/testing/command-modules";
 
@@ -148,6 +149,50 @@ describe("resolve", () => {
       remainingCommandString: "bar",
       remainingArgv: ["bar"],
     } as ResolvedCommand);
+  });
+
+  it("removes known options before the command name", async () => {
+    mockCommandModules({
+      "commands/foo.js": { handler: () => {} },
+    });
+    const optionsConfig = {
+      env: { type: "string", alias: ["e"] },
+      verbose: { type: "boolean" },
+    } satisfies OptionsConfig;
+
+    for (const argv of [
+      ["--env", "dev", "foo", "bar"],
+      ["-e", "dev", "--verbose", "foo", "bar"],
+      ["--env=dev", "foo", "bar"],
+    ]) {
+      const resolved = await resolveCommand({
+        commandString: argv.join(" "),
+        argv,
+        commandsDir: "commands",
+        optionsConfig,
+      });
+
+      expect(resolved).toMatchObject({
+        commandName: "foo",
+        commandTokens: ["foo"],
+        remainingArgv: ["bar"],
+      } as ResolvedCommand);
+    }
+  });
+
+  it("rejects unknown options before the command name", async () => {
+    mockCommandModules({
+      "commands/foo.js": { handler: () => {} },
+    });
+
+    await expect(
+      resolveCommand({
+        commandString: "--env dev --nope foo",
+        argv: ["--env", "dev", "--nope", "foo"],
+        commandsDir: "commands",
+        optionsConfig: { env: { type: "string" } },
+      }),
+    ).rejects.toThrow('Unknown option "--nope"');
   });
 
   it("removes leading options from the given options config", async () => {

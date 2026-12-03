@@ -14,7 +14,12 @@ import {
   UsageError,
 } from "#/core/errors";
 import type { OptionsConfig } from "#/core/options/options";
-import { type ParseCommandFn, parseCommand, removeLeadingOptions } from "#/core/parse";
+import {
+  type ParseCommandFn,
+  parseCommand,
+  removeLeadingKnownOptions,
+  removeLeadingOptions,
+} from "#/core/parse";
 import { formatFileName, parseFileName, removeFileExtension } from "#/utils/filename";
 import { isDirectory, isFile } from "#/utils/fs";
 import { joinTokens, splitTokens } from "#/utils/tokens";
@@ -130,8 +135,8 @@ export interface ResolveCommandParams {
   /**
    * Options config that applies in addition to the resolved command's own
    * options, such as run-level, plugin, and parent command options. Used to
-   * recognize option values when removing leading options from the remaining
-   * arguments so they aren't treated as subcommand names.
+   * remove leading options before the command name and from the remaining
+   * arguments so they and their values aren't treated as command names.
    */
   optionsConfig?: OptionsConfig;
 }
@@ -169,6 +174,14 @@ export async function resolveCommand({
   parseFn = parseCommand,
   optionsConfig,
 }: ResolveCommandParams): Promise<ResolvedCommand> {
+  // Remove known leading options so the first argument is the command name,
+  // e.g., `--env dev foo` -> `foo`. Unknown options are kept and rejected when
+  // the command name is validated.
+  if (argv[0]?.startsWith("-") && optionsConfig) {
+    argv = await removeLeadingKnownOptions(argv, optionsConfig, parseFn);
+    commandString = joinTokens(argv);
+  }
+
   if (!argv.length) throw new CommandRequiredError();
 
   const [commandName, ...remainingArgv] = argv as [string, ...string[]];
