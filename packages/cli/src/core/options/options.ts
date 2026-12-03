@@ -70,6 +70,15 @@ export type OptionCustomType<T extends OptionType> =
   | KeyWithMatchingValue<OptionPrimitiveTypeMap, T>;
 
 /**
+ * Get the type of a single value for an option, i.e., the element type for
+ * array options.
+ *
+ * @group Options
+ */
+export type OptionScalarType<T extends OptionType = OptionType> =
+  OptionPrimitiveType<T> extends infer U ? (U extends readonly any[] ? U[number] : U) : never;
+
+/**
  * Get the argument type for an option considering the number of arguments it
  * accepts.
  */
@@ -110,9 +119,12 @@ export type OptionConfig<
       /**
        * The valid choices for the option. If provided, the getter will validate
        * the value against the choices and, unless otherwise specified, will use
-       * the choices when prompting.
+       * the choices when prompting. For array options, and options with an
+       * `nargs` greater than 1, each value must be one of the choices.
+       *
+       * The option's value type is narrowed to the provided choices.
        */
-      choices?: OptionPrimitiveType<T>[];
+      choices?: MaybeReadonly<OptionScalarType<T>[]>;
 
       /**
        * Whether the option is a string (optional, inferred from `type`). Useful
@@ -189,20 +201,31 @@ export type OptionConfigType<T extends OptionConfig> = T["customType"] extends O
   : T["type"];
 
 /**
+ * Get the primitive type for an option considering it's config, without
+ * accounting for `required` or `default`.
+ */
+type OptionConfigArgumentType<T extends OptionConfig> =
+  OptionArgumentType<
+    OptionConfigType<T>,
+    "nargs" extends keyof T ? T["nargs"] : undefined
+  > extends infer TArg
+    ? T extends { choices: MaybeReadonly<(infer TChoice)[]> }
+      ? TArg extends readonly any[]
+        ? Extract<TChoice, TArg[number]>[]
+        : Extract<TChoice, TArg>
+      : TArg
+    : never;
+
+/**
  * Get the primitive type for an option considering it's config.
  */
 export type OptionConfigPrimitiveType<T extends OptionConfig = OptionConfig> =
   T extends OptionConfig
     ? T["required"] extends true
-      ? OptionArgumentType<OptionConfigType<T>, "nargs" extends keyof T ? T["nargs"] : undefined>
+      ? OptionConfigArgumentType<T>
       : T["default"] extends MaybeReadonly<OptionArgumentType<OptionConfigType<T>>>
-        ? OptionArgumentType<OptionConfigType<T>, "nargs" extends keyof T ? T["nargs"] : undefined>
-        :
-            | OptionArgumentType<
-                OptionConfigType<T>,
-                "nargs" extends keyof T ? T["nargs"] : undefined
-              >
-            | undefined
+        ? OptionConfigArgumentType<T>
+        : OptionConfigArgumentType<T> | undefined
     : undefined;
 
 /**
@@ -379,9 +402,6 @@ export function normalizeOptionValue<T extends OptionConfig>(
 }
 
 // Internal //
-
-type OptionScalarType<T extends OptionType> =
-  OptionPrimitiveType<T> extends infer U ? (U extends any[] ? U[number] : U) : never;
 
 function normalizeScalar<T extends OptionType>(
   value: unknown,

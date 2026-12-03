@@ -157,7 +157,7 @@ export interface CreateOptionsGetterOptions<
 export function createOptionsGetter<
   TKey extends string = string,
   TType extends OptionType = OptionType,
-  TOptionsConfig extends OptionsConfig<TKey, TType> = OptionsConfig<TKey, TType>,
+  const TOptionsConfig extends OptionsConfig<TKey, TType> = OptionsConfig<TKey, TType>,
   TOptionValues extends OptionValues = OptionValues,
 >({
   client = new Client(),

@@ -115,7 +115,7 @@ export type CommandFactoryReturn<
  * @group Command
  */
 export function command<
-  TOptions extends OptionsConfig,
+  const TOptions extends OptionsConfig,
   const TModule extends Partial<CommandModule<any, TOptions>>,
 >(command?: CommandFactoryConfig<TOptions, TModule>): CommandFactoryReturn<TModule> {
   const mod = { ...command };

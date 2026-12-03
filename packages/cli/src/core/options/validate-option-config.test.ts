@@ -15,7 +15,7 @@ describe("options", () => {
             type: "string",
           },
         });
-      }).toThrowError(OptionsConfigError);
+      }).toThrow(OptionsConfigError);
 
       expect(() => {
         validateOptionsConfig({
@@ -28,7 +28,7 @@ describe("options", () => {
             type: "string",
           },
         });
-      }).toThrowError(OptionsConfigError);
+      }).toThrow(OptionsConfigError);
     });
   });
 });

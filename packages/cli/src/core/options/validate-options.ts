@@ -272,7 +272,9 @@ function isValidValueType(value: unknown, config: OptionConfig) {
 
   switch (type) {
     case "number":
-      return typeof value === "number" && !Number.isNaN(value);
+      return (
+        typeof value === "number" && !Number.isNaN(value) && (!choices || choices.includes(value))
+      );
 
     case "boolean":
       return typeof value === "boolean";

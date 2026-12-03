@@ -18,7 +18,7 @@ describe("options", () => {
             type: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -34,7 +34,7 @@ describe("options", () => {
             type: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -50,7 +50,7 @@ describe("options", () => {
             type: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -66,7 +66,26 @@ describe("options", () => {
             type: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
+    });
+
+    it("throws OptionsError on values not in choices", async () => {
+      const config = {
+        str: { type: "string", choices: ["a", "b"] },
+        num: { type: "number", choices: [1, 2] },
+        arr: { type: "array", choices: ["x", "y"] },
+      } as const;
+      const validations = { type: true };
+
+      expect(() => {
+        validateOptions({ values: { str: "a", num: 2, arr: ["x", "y"] }, config, validations });
+      }).not.toThrow();
+
+      for (const values of [{ str: "c" }, { num: 3 }, { arr: ["x", "z"] }]) {
+        expect(() => {
+          validateOptions({ values, config, validations });
+        }).toThrow(OptionsError);
+      }
     });
 
     it("accepts empty arrays for array options", async () => {
@@ -101,7 +120,7 @@ describe("options", () => {
             required: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
     });
 
     it("throws OptionsError on conflicts", async () => {
@@ -124,7 +143,7 @@ describe("options", () => {
             conflicts: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -146,7 +165,7 @@ describe("options", () => {
             conflicts: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -168,7 +187,7 @@ describe("options", () => {
             conflicts: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
     });
 
     it("throws OptionsError on missing required option combos", async () => {
@@ -190,7 +209,7 @@ describe("options", () => {
             requires: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
 
       expect(() => {
         validateOptions({
@@ -211,7 +230,7 @@ describe("options", () => {
             requires: true,
           },
         });
-      }).toThrowError(OptionsError);
+      }).toThrow(OptionsError);
     });
   });
 });
