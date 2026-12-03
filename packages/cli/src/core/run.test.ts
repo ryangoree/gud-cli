@@ -1,7 +1,7 @@
 // Must be imported first so `node:fs` is mocked before other modules load it
 import "#/utils/testing/command-modules";
 
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Client } from "#/core/client";
@@ -26,27 +26,20 @@ describe("run", () => {
     unmockAllCommandModules();
   });
 
-  it('defaults to the "<pwd>/commands" directory', async () => {
-    const commandPath = resolve("commands/foo");
-    const { mock } = mockCommandModule(commandPath);
+  it('defaults to the "commands" directory next to the entry file', async () => {
+    const originalArgv = process.argv;
+    process.argv = [...originalArgv];
+    process.argv[1] = fileURLToPath(import.meta.url);
+    const { mock } = mockCommandModule(join(__dirname, "commands/foo"));
 
-    await run({
-      command: "foo",
-    });
+    try {
+      await run({
+        command: "foo",
+      });
+    } finally {
+      process.argv = originalArgv;
+    }
 
-    // Expect the handler from the default commands dir to have been called
-    expect(mock.handler).toHaveBeenCalled();
-  });
-
-  it('falls back to the "<caller-dir>/commands" directory', async () => {
-    const commandPath = join(__dirname, "commands/foo");
-    const { mock } = mockCommandModule(commandPath);
-
-    await run({
-      command: "foo",
-    });
-
-    // Expect the handler from the fallback commands dir to have been called
     expect(mock.handler).toHaveBeenCalled();
   });
 

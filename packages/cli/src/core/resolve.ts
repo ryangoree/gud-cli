@@ -1,5 +1,5 @@
-import { readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { readdirSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
   type CommandModule,
   passThroughCommand,
@@ -14,7 +14,6 @@ import {
   UsageError,
 } from "#/core/errors";
 import { type ParseCommandFn, parseCommand, removeLeadingOptions } from "#/core/parse";
-import { getCallerPath } from "#/utils/caller-path";
 import { formatFileName, parseFileName, removeFileExtension } from "#/utils/filename";
 import { isDirectory, isFile } from "#/utils/fs";
 import { joinTokens, splitTokens } from "#/utils/tokens";
@@ -264,43 +263,35 @@ export async function prepareResolvedCommand(
 }
 
 /**
- * Resolve the default commands directory. This function attempts to find a
- * "commands" directory in the current working directory or the caller's
- * directory. If neither exists, it throws an error with a list of tried paths.
+ * Resolve the default commands directory: the "commands" directory next to the
+ * entry file the process was started with (`process.argv[1]`), followed through
+ * symlinks so a CLI installed as a linked `bin` finds the directory beside its
+ * real file.
  *
- * @param callerDepth - The depth of the caller in the stack trace. This is used
- * to determine the directory of the caller file. Defaults to `0`.
  * @returns The resolved path to the commands directory.
- * @throws {CliError} if no commands directory is found.
+ * @throws {CliError} if the process has no entry file or no commands directory
+ * is beside it.
  *
  * @group Resolve
  */
-export function resolveDefaultCommandsDir(callerDepth = 0): string {
-  // keep track of paths that were tried for the error message
-  const triedPaths: string[] = [];
+export function resolveDefaultCommandsDir(): string {
+  const entryPath = process.argv[1];
 
-  // default to "<cwd>/commands"
-  let defaultCommandsDir = resolve(DEFAULT_COMMANDS_DIR_NAME);
-
-  // if "<cwd>/commands" doesn't exist, try "<caller-dir>/commands"
-  if (!isDirectory(defaultCommandsDir)) {
-    triedPaths.push(defaultCommandsDir);
-    const callerDirPath = dirname(getCallerPath(callerDepth) || "");
-    defaultCommandsDir = join(callerDirPath, DEFAULT_COMMANDS_DIR_NAME);
-  }
-
-  // if neither "<cwd>/commands" nor "<caller-dir>/commands" exist, throw
-  if (!isDirectory(defaultCommandsDir)) {
-    triedPaths.push(defaultCommandsDir);
+  if (!entryPath) {
     throw new CliError(
-      [
-        'Unable to find commands directory. Specify the path to a directory containing command modules using the "commandsDir" option or create the directory at one of the following locations:',
-        `- ${triedPaths.join("\n  - ")}\n`,
-      ].join("\n  "),
+      'Unable to find commands directory: the process has no entry file. Specify the path to a directory containing command modules using the "commandsDir" option.',
     );
   }
 
-  return defaultCommandsDir;
+  const commandsDir = join(dirname(realpathSync(entryPath)), DEFAULT_COMMANDS_DIR_NAME);
+
+  if (!isDirectory(commandsDir)) {
+    throw new CliError(
+      `Unable to find commands directory at ${commandsDir}. Specify the path to a directory containing command modules using the "commandsDir" option or create the directory next to the entry file.`,
+    );
+  }
+
+  return commandsDir;
 }
 
 // Internal //

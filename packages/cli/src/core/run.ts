@@ -34,7 +34,7 @@ export interface RunParams {
 
   /**
    * A directory path containing command modules.
-   * @default `${process.cwd()}/commands` || `${__dirname}/commands`
+   * @default The "commands" directory next to the entry file.
    */
   commandsDir?: string;
 
@@ -86,21 +86,17 @@ export interface RunParams {
  * });
  *
  * @remarks
- * If no commands directory is provided, this function will try to find one by
- * first looking for a "commands" directory in the current working directory,
- * then looking for a "commands" directory adjacent to the file that called this
- * function.
- *
- * For example, if the node process is started from the root of a project and
- * this function is called from a file at "src/cli.js", it will look for a
- * "commands" directory in the root of the project and in the "src" directory.
+ * If no commands directory is provided, this function uses the "commands"
+ * directory next to the entry file the process was started with, after
+ * following symlinks. For example, if the process is started with `node
+ * dist/cli.js`, it uses "dist/commands".
  * @group Run
  */
 export async function run({
   name,
   command = hideBin(process.argv),
   defaultCommand,
-  commandsDir = resolveDefaultCommandsDir(1),
+  commandsDir = resolveDefaultCommandsDir(),
   initialData,
   options,
   plugins,

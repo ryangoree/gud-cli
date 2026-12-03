@@ -143,7 +143,6 @@ export {
   getBinName,
   hideBin,
 } from "#/utils/argv";
-export { getCallerPath } from "#/utils/caller-path";
 export {
   type CamelCase,
   camelCase,

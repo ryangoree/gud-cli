@@ -1,9 +1,13 @@
 // Must be imported first so `node:fs` is mocked before other modules load it
 import "#/utils/testing/command-modules";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandModule } from "#/core/command";
-import { type ResolvedCommand, resolveCommand } from "#/core/resolve";
+import { CliError } from "#/core/errors";
+import { type ResolvedCommand, resolveCommand, resolveDefaultCommandsDir } from "#/core/resolve";
 import { mockCommandModules, unmockAllCommandModules } from "#/utils/testing/command-modules";
 
 describe("resolve", () => {
@@ -144,5 +148,43 @@ describe("resolve", () => {
       remainingCommandString: "bar",
       remainingArgv: ["bar"],
     } as ResolvedCommand);
+  });
+});
+
+describe("resolveDefaultCommandsDir", () => {
+  const originalArgv = process.argv;
+  let tempDir: string;
+
+  beforeEach(() => {
+    process.argv = [...originalArgv];
+    tempDir = realpathSync(mkdtempSync(join(tmpdir(), "gud-cli-")));
+    mkdirSync(join(tempDir, "src", "commands"), { recursive: true });
+    writeFileSync(join(tempDir, "src", "cli.js"), "");
+  });
+
+  afterEach(() => {
+    process.argv = originalArgv;
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("resolves the commands directory next to the entry file", () => {
+    process.argv[1] = join(tempDir, "src", "cli.js");
+
+    expect(resolveDefaultCommandsDir()).toBe(join(tempDir, "src", "commands"));
+  });
+
+  it("resolves the commands directory next to the real file of a symlinked entry", () => {
+    mkdirSync(join(tempDir, "bin"));
+    symlinkSync(join(tempDir, "src", "cli.js"), join(tempDir, "bin", "cli"));
+    process.argv[1] = join(tempDir, "bin", "cli");
+
+    expect(resolveDefaultCommandsDir()).toBe(join(tempDir, "src", "commands"));
+  });
+
+  it("throws when no commands directory is next to the entry file", () => {
+    writeFileSync(join(tempDir, "cli.js"), "");
+    process.argv[1] = join(tempDir, "cli.js");
+
+    expect(() => resolveDefaultCommandsDir()).toThrow(CliError);
   });
 });
