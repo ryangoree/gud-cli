@@ -1,5 +1,11 @@
 # @gud/cli
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- 280393e: Fixed the `node:fs` mock from `@gud/cli/testing` returning a `Set` instead of an array from `readdirSync()` for mocked command directories, which broke getting help text for them.
+
 ## 1.0.0-beta.10
 
 ### Major Changes

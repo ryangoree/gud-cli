@@ -35,7 +35,7 @@
     },
     "packages/cli": {
       "name": "@gud/cli",
-      "version": "1.0.0-beta.10",
+      "version": "1.0.0-beta.11",
       "dependencies": {
         "@types/prompts": "^2.4.9",
         "cliui": "^8.0.1",
@@ -59,7 +59,7 @@
     },
     "packages/cli-menu": {
       "name": "@gud/cli-menu",
-      "version": "1.0.0-beta.6",
+      "version": "1.0.0-beta.7",
       "dependencies": {
         "cfonts": "^3.3.1",
         "colors": "^1.4.0",
