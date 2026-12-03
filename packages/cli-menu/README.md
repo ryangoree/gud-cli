@@ -14,15 +14,15 @@ npm install @gud/cli-menu
 ```
 
 ```ts
-import { run } from '@gud/cli';
-import { menu } from '@gud/cli-menu';
+import { run } from "@gud/cli";
+import { menu } from "@gud/cli-menu";
 
 run({
   plugins: [
     menu({
-      title: 'Foo CLI',
-      titleColors: ['#D89DFF', '#519BFF'],
-    })
+      title: "Foo CLI",
+      titleColors: ["#D89DFF", "#519BFF"],
+    }),
   ],
 });
 ```
@@ -35,3 +35,22 @@ select `↩ back` to go back to the previous menu. This will continue until the
 user has selected all required subcommands.
 
 ![Submenu](./assets/submenu.png)
+
+## Help
+
+If the CLI also uses the `help` plugin from `@gud/cli`, each menu gets a `?
+help` choice. Selecting it prints the help text for the command the menu belongs
+to, just like passing `--help`. In the opening menu, that's the help for the CLI
+itself. The choice is left out of any menu that has its own `help` command. To
+hide it, pass `showHelp: false`.
+
+```ts
+run({
+  plugins: [
+    help(),
+    menu({
+      showHelp: false,
+    }),
+  ],
+});
+```

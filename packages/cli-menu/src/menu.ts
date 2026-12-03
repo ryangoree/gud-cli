@@ -1,4 +1,4 @@
-import type { OptionValues, Plugin } from "@gud/cli";
+import type { Context, OptionValues, Plugin } from "@gud/cli";
 import { commandPrompt } from "./command-prompt.js";
 
 export interface MenuOptions {
@@ -41,6 +41,22 @@ export interface MenuOptions {
    * met.
    */
   enabled?: boolean | ((options: OptionValues) => Promise<boolean> | boolean);
+
+  /**
+   * Whether to add a `help` choice to the menus when the help plugin is
+   * present. Selecting it prints the help text for the command the menu belongs
+   * to, as if the help flag was passed. The choice is left out of any menu that
+   * has its own `help` command.
+   * @default true
+   */
+  showHelp?: boolean;
+}
+
+/**
+ * The parts of the help plugin's metadata the menu uses.
+ */
+interface HelpPluginMeta {
+  readonly helpFlags?: readonly string[];
 }
 
 /**
@@ -61,6 +77,7 @@ export function menu({
   showDescriptions = true,
   maxDescriptionLength = 60,
   enabled,
+  showHelp = true,
 }: MenuOptions = {}): Plugin {
   return {
     name: "command-menu",
@@ -71,6 +88,15 @@ export function menu({
       if (enabled === false) return;
       const isPermanentlyEnabled = enabled === true;
       const isEnabledFn = typeof enabled === "function" ? enabled : () => true;
+
+      // Returns an `onHelp` callback for the prompt if the help choice should
+      // be shown.
+      function getOnHelp(context: Context) {
+        if (!showHelp) return;
+        const helpFlag = (context.plugins.help?.meta as HelpPluginMeta | undefined)?.helpFlags?.[0];
+        if (!helpFlag) return;
+        return () => context.setOptionValues({ [helpFlag]: true });
+      }
 
       // Show the menu if the command string is empty
       hooks.on(
@@ -97,6 +123,7 @@ export function menu({
             onCancel: async () => {
               await context.exit();
             },
+            onHelp: getOnHelp(context),
           });
           addResolvedCommands(selectedCommands);
           skip();
@@ -126,6 +153,7 @@ export function menu({
             onCancel: async () => {
               await context.exit();
             },
+            onHelp: getOnHelp(context),
           });
           addResolvedCommands(selectedSubcommands);
         }

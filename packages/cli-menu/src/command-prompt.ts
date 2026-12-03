@@ -38,6 +38,14 @@ export interface CommandPromptOptions extends MenuOptions {
   selectionHistory?: ResolvedCommand[];
 
   /**
+   * A function to call when the user selects the `help` choice. The choice is
+   * only shown when this is provided and there's no command named `help` in the
+   * commands directory. When selected, the commands selected so far are
+   * returned without prompting for more.
+   */
+  onHelp?: () => void;
+
+  /**
    * A function to call when the user cancels the command menu. By default, the
    * process will exit.
    */
@@ -55,6 +63,7 @@ export async function commandPrompt(options: CommandPromptOptions): Promise<Reso
     commandsDir,
     resolveFn = resolveCommand,
     selectionHistory = [],
+    onHelp,
     onCancel: onExit = process.exit,
   } = options;
 
@@ -109,6 +118,14 @@ export async function commandPrompt(options: CommandPromptOptions): Promise<Reso
     choices.unshift(backChoice);
   }
 
+  const helpChoice = {
+    title: colors.italic("? help"),
+    value: "command-menu-help",
+  };
+  if (onHelp && !choicesByName.has("help")) {
+    choices.push(helpChoice);
+  }
+
   const filename = await client.prompt({
     type: "select",
     message,
@@ -128,6 +145,11 @@ export async function commandPrompt(options: CommandPromptOptions): Promise<Reso
       commandsDir: dirname(lastCommand.commandPath),
       selectionHistory,
     });
+  }
+
+  if (filename === helpChoice.value) {
+    onHelp?.();
+    return selectionHistory;
   }
 
   // Get param values for the command if it has any

@@ -1,9 +1,9 @@
 // Must be imported first so `node:fs` is mocked before other modules load it
 import "@gud/cli/testing";
 
-import { command, type ResolvedCommand, run } from "@gud/cli";
+import { Client, command, help, type ResolvedCommand, run } from "@gud/cli";
 import { mockCommandModule } from "@gud/cli/testing";
-import { beforeEach, expect, type Mock, test, vi } from "vitest";
+import { beforeEach, describe, expect, type Mock, test, vi } from "vitest";
 import { type CommandPromptOptions, commandPrompt } from "./command-prompt";
 import { menu } from "./menu";
 
@@ -31,7 +31,18 @@ vi.mock("./command-prompt", async (importOriginal) => {
 
 beforeEach(() => {
   (commandPrompt as Mock).mockClear();
+  vi.restoreAllMocks();
 });
+
+/**
+ * Make the next command prompt act as if the user selected `help`.
+ */
+function selectHelpOnce() {
+  (commandPrompt as Mock).mockImplementationOnce(({ onHelp }: CommandPromptOptions) => {
+    onHelp?.();
+    return [];
+  });
+}
 
 test("It shows the command menu when no command string is provided", async () => {
   await run({
@@ -67,4 +78,99 @@ test("It doesn't show the command menu when the last resolved command doesn't re
   });
 
   expect(commandPrompt).not.toHaveBeenCalled();
+});
+
+describe("help choice", () => {
+  test("It offers help when the help plugin is present", async () => {
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [help(), menu()],
+    });
+
+    expect(commandPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ onHelp: expect.any(Function) }),
+    );
+  });
+
+  test("It doesn't offer help when the help plugin is missing", async () => {
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [menu()],
+    });
+
+    expect(commandPrompt).toHaveBeenCalledWith(expect.objectContaining({ onHelp: undefined }));
+  });
+
+  test("It doesn't offer help when showHelp is false", async () => {
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [help(), menu({ showHelp: false })],
+    });
+
+    expect(commandPrompt).toHaveBeenCalledWith(expect.objectContaining({ onHelp: undefined }));
+  });
+
+  test("It prints help from the root menu when help is selected", async () => {
+    const logSpy = vi.spyOn(Client.prototype, "log").mockImplementation(() => {});
+    selectHelpOnce();
+
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [help(), menu()],
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Usage:"));
+  });
+
+  test("It prints help for the parent command from a submenu", async () => {
+    const fooHandler = vi.fn(({ next, data }) => next(data));
+    mockCommandModule(
+      "commands/foo",
+      command({
+        description: "The foo command",
+        requiresSubcommand: true,
+        handler: fooHandler,
+      }),
+    );
+    const logSpy = vi.spyOn(Client.prototype, "log").mockImplementation(() => {});
+    selectHelpOnce();
+
+    await run({
+      command: "foo",
+      commandsDir: "commands",
+      plugins: [help(), menu()],
+    });
+
+    expect(fooHandler).not.toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("The foo command"));
+  });
+
+  test("It uses custom help flags", async () => {
+    let helpValue: unknown;
+    selectHelpOnce();
+    vi.spyOn(Client.prototype, "log").mockImplementation(() => {});
+
+    await run({
+      command: "",
+      commandsDir: "commands",
+      plugins: [
+        help({ helpFlags: ["assist"] }),
+        menu(),
+        {
+          name: "spy",
+          init: ({ hooks }) => {
+            hooks.on("beforeExecute", async ({ state }) => {
+              helpValue = await state.options.assist?.();
+            });
+          },
+        },
+      ],
+    });
+
+    expect(helpValue).toBe(true);
+  });
 });
